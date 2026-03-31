@@ -62,8 +62,86 @@ def import_sms_xml(filepath, db):
         """, (address, contact_name, body, date_utc, msg_type, batch_id))
         count += 1
 
+    for call in root.iter("call"):
+        address = _normalize_address(call.get("number", ""))
+        date_utc = _epoch_ms_to_utc(call.get("date", "0"))
+        call_type = call.get("type", "1")
+        contact_name = call.get("contact_name", "")
+        duration = call.get("duration", "0")
+
+        if call_type == "1":
+            msg_type = "incoming_call"
+        elif call_type == "2":
+            msg_type = "outgoing_call"
+        elif call_type == "3":
+            msg_type = "missed_call"
+        elif call_type == "4":
+            msg_type = "voicemail"
+        elif call_type == "5":
+            msg_type = "rejected_call"
+        elif call_type == "6":
+            msg_type = "blocked_call"
+        else:
+            msg_type = "incoming_call"
+
+        body = f"Call duration: {duration}s"
+
+        cursor.execute("""
+            INSERT INTO messages (address, contact_name, body, date_utc, msg_type, import_batch)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (address, contact_name, body, date_utc, msg_type, batch_id))
+        count += 1
+
+
+    # Query the Call Log content provider
+    try:
+        cmd = [
+            ADB_PATH, "shell",
+            "content", "query",
+            "--uri", "content://call_log/calls",
+            "--projection", "number:date:type:duration:name"
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
+        if result.returncode == 0:
+            for line in result.stdout.strip().split("\n"):
+                if not line.startswith("Row:"):
+                    continue
+                address = ""
+                date_val = "0"
+                call_type = "1"
+                duration = "0"
+
+                m = re.search(r"number=([^,]+)", line)
+                if m: address = m.group(1).strip()
+
+                m = re.search(r"date=(\d+)", line)
+                if m: date_val = m.group(1)
+
+                m = re.search(r"type=(\d+)", line)
+                if m: call_type = m.group(1)
+
+                m = re.search(r"duration=(\d+)", line)
+                if m: duration = m.group(1)
+
+                address = _normalize_address(address)
+                date_utc = _epoch_ms_to_utc(date_val)
+
+                type_map = {"1": "incoming_call", "2": "outgoing_call", "3": "missed_call", "4": "voicemail", "5": "rejected_call", "6": "blocked_call"}
+                msg_type = type_map.get(call_type, "incoming_call")
+
+                body = f"Call duration: {duration}s"
+
+                cursor.execute("""
+                    INSERT INTO messages (address, contact_name, body, date_utc, msg_type, import_batch)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (address, "", body, date_utc, msg_type, batch_id))
+                count += 1
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
+
     db.commit()
     return count
+
 
 
 def import_from_adb(db):
@@ -143,6 +221,53 @@ def import_from_adb(db):
             VALUES (?, ?, ?, ?, ?, ?)
         """, (address, "", body, date_utc, msg_type, batch_id))
         count += 1
+
+
+    # Query the Call Log content provider
+    try:
+        cmd = [
+            ADB_PATH, "shell",
+            "content", "query",
+            "--uri", "content://call_log/calls",
+            "--projection", "number:date:type:duration:name"
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
+        if result.returncode == 0:
+            for line in result.stdout.strip().split("\n"):
+                if not line.startswith("Row:"):
+                    continue
+                address = ""
+                date_val = "0"
+                call_type = "1"
+                duration = "0"
+
+                m = re.search(r"number=([^,]+)", line)
+                if m: address = m.group(1).strip()
+
+                m = re.search(r"date=(\d+)", line)
+                if m: date_val = m.group(1)
+
+                m = re.search(r"type=(\d+)", line)
+                if m: call_type = m.group(1)
+
+                m = re.search(r"duration=(\d+)", line)
+                if m: duration = m.group(1)
+
+                address = _normalize_address(address)
+                date_utc = _epoch_ms_to_utc(date_val)
+
+                type_map = {"1": "incoming_call", "2": "outgoing_call", "3": "missed_call", "4": "voicemail", "5": "rejected_call", "6": "blocked_call"}
+                msg_type = type_map.get(call_type, "incoming_call")
+
+                body = f"Call duration: {duration}s"
+
+                cursor.execute("""
+                    INSERT INTO messages (address, contact_name, body, date_utc, msg_type, import_batch)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (address, "", body, date_utc, msg_type, batch_id))
+                count += 1
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
 
     db.commit()
     return count

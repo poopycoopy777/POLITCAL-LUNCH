@@ -128,12 +128,18 @@ def classify_conversations(db):
                     stop_date = m["date_utc"]
                     stop_found = True
                     continue
-            if stop_found and not confirmation_received and m["msg_type"] == "incoming":
-                confirmation_received = True
-                continue
-            if confirmation_received and m["msg_type"] == "incoming":
-                if not _is_unsub_confirmation(m["body"]):
-                    violation_count += 1
+            if stop_found:
+                # Any incoming communication after STOP is a potential violation
+                if m["msg_type"] in ["incoming", "incoming_call", "missed_call", "voicemail", "rejected_call", "blocked_call"]:
+                    if m["msg_type"] == "incoming":
+                        if not confirmation_received:
+                            confirmation_received = True
+                            continue
+                        if not _is_unsub_confirmation(m["body"]):
+                            violation_count += 1
+                    else:
+                        # Call types are immediately counted as violations, they are not confirmations
+                        violation_count += 1
 
         cursor.execute("""
             INSERT INTO conversations (address, contact_name, is_political, stop_sent,

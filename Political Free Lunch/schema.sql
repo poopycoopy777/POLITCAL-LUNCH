@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS messages (
     contact_name TEXT,
     body TEXT,
     date_utc TEXT NOT NULL,
-    msg_type TEXT NOT NULL CHECK(msg_type IN ('incoming', 'outgoing')),
+    msg_type TEXT NOT NULL CHECK(msg_type IN ('incoming', 'outgoing', 'incoming_call', 'outgoing_call', 'missed_call', 'voicemail', 'rejected_call', 'blocked_call')),
     is_political INTEGER DEFAULT 0,
     import_batch TEXT
 );
