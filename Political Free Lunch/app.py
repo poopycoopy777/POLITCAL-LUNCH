@@ -1,9 +1,3 @@
-@app.route("/api/reclassify", methods=["POST"])
-def api_reclassify():
-    db = get_db()
-    from classifier import classify_conversations
-    classify_conversations(db)
-    return jsonify({"status": "reclassified"})
 import os
 import sqlite3
 import json
@@ -134,7 +128,7 @@ def api_violations():
 
         stop_found = False
         for m in msgs:
-            if not first_incoming and m["msg_type"] == "incoming":
+            if not first_incoming and m["msg_type"] in ["incoming", "incoming_call", "missed_call", "voicemail", "rejected_call", "blocked_call"]:
                 first_incoming = m
             if not stop_found and m["msg_type"] == "outgoing" and _is_stop(m["body"]):
                 stop_msg = m
@@ -143,7 +137,7 @@ def api_violations():
             if stop_found:
                 post_stop.append(m)
             # Extract name from unsub messages
-            if not sender_name and m["body"]:
+            if not sender_name and m["msg_type"] == "incoming" and m["body"]:
                 name = _extract_sender_name(m["body"])
                 if name:
                     sender_name = name
@@ -216,9 +210,18 @@ def _extract_sender_name(body):
         return m.group(1).strip()
     # "paid for by NAME"
     m = re.search(r'paid for by (.+?)(?:\.|,|\s*$)', body, re.IGNORECASE)
+
     if m:
         return m.group(1).strip()
     return None
+
+
+@app.route("/api/reclassify", methods=["POST"])
+def api_reclassify():
+    db = get_db()
+    from classifier import classify_conversations
+    classify_conversations(db)
+    return jsonify({"status": "reclassified"})
 
 
 if __name__ == "__main__":

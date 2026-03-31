@@ -110,18 +110,37 @@ document.addEventListener("DOMContentLoaded", () => {
             html += `<table class="conv-table">
                 <thead>
                     <tr>
-                        <th>TEXT #</th>
+                        <th>TYPE</th>
                         <th>DATE</th>
                         <th>TIME</th>
-                        <th>BODY</th>
+                        <th>TEXT / CALL</th>
                     </tr>
                 </thead>
                 <tbody>`;
 
                 (Array.isArray(v.messages) ? v.messages : []).forEach((m, index) => {
                 const d = new Date(m.date_utc);
+                let typeLabel = `#${index + 1}`;
+                if (m.msg_type === "incoming_call") {
+                    typeLabel = "📞 RX CALL";
+                } else if (m.msg_type === "outgoing_call") {
+                    typeLabel = "📞 TX CALL";
+                } else if (m.msg_type === "missed_call") {
+                    typeLabel = "⚠️ MISSED CALL";
+                } else if (m.msg_type === "voicemail") {
+                    typeLabel = "🎙️ VOICEMAIL";
+                } else if (m.msg_type === "rejected_call") {
+                    typeLabel = "❌ REJECTED CALL";
+                } else if (m.msg_type === "blocked_call") {
+                    typeLabel = "🚫 BLOCKED CALL";
+                } else if (m.msg_type === "outgoing") {
+                    typeLabel = `TX TEXT #${index + 1}`;
+                } else if (m.msg_type === "incoming") {
+                    typeLabel = `RX TEXT #${index + 1}`;
+                }
+
                 html += `<tr>
-                    <td>#${index + 1}</td>
+                    <td>${typeLabel}</td>
                     <td>${d.toLocaleDateString()}</td>
                     <td>${d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
                     <td>${esc(m.body || "")}</td>
