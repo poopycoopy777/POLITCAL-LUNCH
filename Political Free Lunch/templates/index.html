@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Political Free Lunch</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+    <h1>Political Free Lunch</h1>
+    <p class="subtitle">TCPA Political Robo-Text Tracker</p>
+
+    <!-- Import Section -->
+    <div class="card import-section">
+        <h2>Import Text Messages</h2>
+        <div class="import-options">
+            <div class="import-option">
+                <h3>From SMS Backup XML</h3>
+                <p>Use the <em>SMS Backup &amp; Restore</em> app to export your texts as XML, then upload here.</p>
+                <form id="xml-upload-form">
+                    <input type="file" id="xml-file" accept=".xml" />
+                    <button type="submit">Upload &amp; Import</button>
+                </form>
+            </div>
+            <div class="import-option">
+                <h3>From Connected Phone (ADB)</h3>
+                <p>Connect your Android phone via USB with USB debugging enabled.</p>
+                <button id="adb-import-btn">Pull from Phone</button>
+            </div>
+        </div>
+        <div id="import-status" class="status hidden"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card stats-section hidden" id="stats-section">
+        <div class="stat-grid">
+            <div class="stat"><span id="stat-total">0</span><label>Total Messages</label></div>
+            <div class="stat"><span id="stat-political">0</span><label>Political Texts</label></div>
+            <div class="stat"><span id="stat-convos">0</span><label>Political Senders</label></div>
+            <div class="stat highlight"><span id="stat-violations">0</span><label>STOP Violations</label></div>
+        </div>
+    </div>
+
+    <!-- Violations List -->
+    <div class="card violations-section hidden" id="violations-section">
+        <h2>Political Robo-Texts</h2>
+        <div class="filter-bar">
+            <label><input type="checkbox" id="filter-violations" /> Show only senders with texts after STOP</label>
+        </div>
+        <div id="violations-list"></div>
+    </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
