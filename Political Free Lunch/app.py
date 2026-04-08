@@ -1,9 +1,3 @@
-@app.route("/api/reclassify", methods=["POST"])
-def api_reclassify():
-    db = get_db()
-    from classifier import classify_conversations
-    classify_conversations(db)
-    return jsonify({"status": "reclassified"})
 import os
 import sqlite3
 import json
@@ -44,6 +38,13 @@ def init_db():
 
 
 # ── Routes ──────────────────────────────────────────────────────────────────
+
+@app.route("/api/reclassify", methods=["POST"])
+def api_reclassify():
+    db = get_db()
+    from classifier import classify_conversations
+    classify_conversations(db)
+    return jsonify({"status": "reclassified"})
 
 @app.route("/")
 def index():
@@ -207,11 +208,11 @@ def _extract_sender_name(body):
         return None
     import re
     # "unsubscribed from texts from NAME and will"
-    m = re.search(r'unsubscribed from texts from (.+?)(?:\s+and will|\s+BID|\.|\s*$)', body, re.IGNORECASE)
+    m = re.search(r'unsubscribed from texts from (.+?)(?:\s+and will|\s+\bBID\b|\.|\s*$)', body, re.IGNORECASE)
     if m:
         return m.group(1).strip()
     # "unsubscribed from NAME BID"
-    m = re.search(r'unsubscribed from (.+?)(?:\s+BID|\s+and will|\.|\s*$)', body, re.IGNORECASE)
+    m = re.search(r'unsubscribed from (.+?)(?:\s+\bBID\b|\s+and will|\.|\s*$)', body, re.IGNORECASE)
     if m:
         return m.group(1).strip()
     # "paid for by NAME"
