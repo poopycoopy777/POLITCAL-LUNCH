@@ -1,9 +1,3 @@
-@app.route("/api/reclassify", methods=["POST"])
-def api_reclassify():
-    db = get_db()
-    from classifier import classify_conversations
-    classify_conversations(db)
-    return jsonify({"status": "reclassified"})
 import os
 import sqlite3
 import json
@@ -229,4 +223,11 @@ if __name__ == "__main__":
     print("Starting Political Free Lunch on http://localhost:5000")
     threading.Timer(1.0, lambda: webbrowser.open("http://localhost:5000")).start()
     from waitress import serve
-    serve(app, host="0.0.0.0", port=5000)
+    serve(app, host="127.0.0.1", port=5000)
+
+@app.route("/api/reclassify", methods=["POST"])
+def api_reclassify():
+    db = get_db()
+    from classifier import classify_conversations
+    classify_conversations(db)
+    return jsonify({"status": "reclassified"})
