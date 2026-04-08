@@ -1,0 +1,19 @@
+--- "Political Free Lunch/importer.py"
++++ "Political Free Lunch/importer.py"
+@@ -6,6 +6,7 @@
+ import xml.etree.ElementTree as ET
+ from datetime import datetime, timezone
+ import uuid
++import re
+
+ ADB_PATH = r"C:\Users\earla\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+ if not os.path.exists(ADB_PATH):
+@@ -73,8 +74,6 @@
+     except (FileNotFoundError, subprocess.TimeoutExpired):
+         return -1
+
+-    import re
+-
+     batch_id = str(uuid.uuid4())[:8]
+     count = 0
+     cursor = db.cursor()
