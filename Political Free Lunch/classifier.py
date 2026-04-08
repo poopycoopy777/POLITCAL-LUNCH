@@ -104,14 +104,12 @@ def classify_conversations(db):
 
         # Find contact name (first non-empty)
         contact_name = ""
-        for m in msgs:
-            name = cursor.execute(
-                "SELECT contact_name FROM messages WHERE address = ? AND contact_name != '' LIMIT 1",
-                (addr,)
-            ).fetchone()
-            if name:
-                contact_name = name[0]
-                break
+        name = cursor.execute(
+            "SELECT contact_name FROM messages WHERE address = ? AND contact_name != '' LIMIT 1",
+            (addr,)
+        ).fetchone()
+        if name:
+            contact_name = name[0]
 
         # Check for STOP reply — first incoming after STOP is confirmation, not a violation
         stop_sent = 0
