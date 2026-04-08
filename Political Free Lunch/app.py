@@ -1,9 +1,3 @@
-@app.route("/api/reclassify", methods=["POST"])
-def api_reclassify():
-    db = get_db()
-    from classifier import classify_conversations
-    classify_conversations(db)
-    return jsonify({"status": "reclassified"})
 import os
 import sqlite3
 import json
@@ -48,6 +42,13 @@ def init_db():
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/api/reclassify", methods=["POST"])
+def api_reclassify():
+    db = get_db()
+    classify_conversations(db)
+    return jsonify({"status": "reclassified"})
 
 
 @app.route("/api/import/xml", methods=["POST"])
