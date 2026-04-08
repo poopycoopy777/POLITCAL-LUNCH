@@ -6,7 +6,6 @@ def api_reclassify():
     return jsonify({"status": "reclassified"})
 import os
 import sqlite3
-import json
 import webbrowser
 import threading
 from datetime import datetime, timezone
@@ -21,13 +20,11 @@ DB_PATH = os.path.join(APP_DIR, "messages.db")
 app = Flask(__name__, template_folder=os.path.join(APP_DIR, "templates"),
             static_folder=os.path.join(APP_DIR, "static"))
 
-
 def get_db():
     if "db" not in g:
         g.db = sqlite3.connect(DB_PATH)
         g.db.row_factory = sqlite3.Row
     return g.db
-
 
 @app.teardown_appcontext
 def close_db(exc):
@@ -35,20 +32,17 @@ def close_db(exc):
     if db is not None:
         db.close()
 
-
 def init_db():
     db = sqlite3.connect(DB_PATH)
     with open(os.path.join(APP_DIR, "schema.sql")) as f:
         db.executescript(f.read())
     db.close()
 
-
 # ── Routes ──────────────────────────────────────────────────────────────────
 
 @app.route("/")
 def index():
     return render_template("index.html")
-
 
 @app.route("/api/import/xml", methods=["POST"])
 def api_import_xml():
@@ -65,7 +59,6 @@ def api_import_xml():
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
 
-
 @app.route("/api/import/adb", methods=["POST"])
 def api_import_adb():
     try:
@@ -77,7 +70,6 @@ def api_import_adb():
     classify_conversations(get_db())
     return jsonify({"imported": count})
 
-
 @app.route("/api/conversations")
 def api_conversations():
     db = get_db()
@@ -88,7 +80,6 @@ def api_conversations():
     """).fetchall()
     return jsonify([dict(r) for r in rows])
 
-
 @app.route("/api/conversation/<address>")
 def api_conversation(address):
     db = get_db()
@@ -98,7 +89,6 @@ def api_conversation(address):
         ORDER BY date_utc ASC
     """, (address,)).fetchall()
     return jsonify([dict(m) for m in msgs])
-
 
 @app.route("/api/violations")
 def api_violations():
@@ -165,7 +155,6 @@ def api_violations():
     results.sort(key=lambda r: len(r["post_stop_messages"]), reverse=True)
     return jsonify(results)
 
-
 @app.route("/api/stats")
 def api_stats():
     db = get_db()
@@ -180,13 +169,11 @@ def api_stats():
         "violations": violations
     })
 
-
 def _is_stop(body):
     if not body:
         return False
     cleaned = body.strip().lower()
     return cleaned in ("stop", "stop.", "stop!", "unsubscribe", "quit", "cancel", "end")
-
 
 def _is_unsub_confirmation(body):
     if not body:
@@ -199,7 +186,6 @@ def _is_unsub_confirmation(body):
         "you have been unsubscribed", "request has been accepted",
     ]
     return any(phrase in lower for phrase in unsub_phrases)
-
 
 def _extract_sender_name(body):
     """Pull org name from 'unsubscribed from texts from X' or 'unsubscribed from X'."""
@@ -219,7 +205,6 @@ def _extract_sender_name(body):
     if m:
         return m.group(1).strip()
     return None
-
 
 if __name__ == "__main__":
     # Fresh DB every start so reclassification is always clean
