@@ -6,9 +6,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import uuid
 
-ADB_PATH = r"C:\Users\earla\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-if not os.path.exists(ADB_PATH):
-    ADB_PATH = "adb"
+ADB_PATH = os.environ.get("ADB_PATH", "adb")
 
 
 def _normalize_address(addr):
