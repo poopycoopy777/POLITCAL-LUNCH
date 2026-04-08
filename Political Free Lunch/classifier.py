@@ -1,5 +1,7 @@
 """Classify SMS conversations as political robo-texts."""
 
+from itertools import groupby
+
 # High-confidence phrases (worth 3 points each) — these are strong political signals
 POLITICAL_STRONG = [
     "paid for by", "authorized by",
@@ -77,16 +79,18 @@ def classify_conversations(db):
     """Re-classify all conversations and update the conversations table."""
     cursor = db.cursor()
 
-    # Get all unique addresses
-    addresses = cursor.execute("SELECT DISTINCT address FROM messages").fetchall()
+    # Get all messages ordered by address and date
+    all_msgs = cursor.execute("""
+        SELECT address, contact_name, body, date_utc, msg_type
+        FROM messages
+        ORDER BY address ASC, date_utc ASC
+    """).fetchall()
 
-    for (addr,) in addresses:
-        msgs = cursor.execute("""
-            SELECT address, body, date_utc, msg_type
-            FROM messages WHERE address = ?
-            ORDER BY date_utc ASC
-        """, (addr,)).fetchall()
-        msgs = [dict(m) for m in msgs]
+    updates_messages = []
+    conversations_data = []
+
+    for addr, msgs_iter in groupby(all_msgs, key=lambda m: m["address"]):
+        msgs = [dict(m) for m in msgs_iter]
 
         if not msgs:
             continue
@@ -94,9 +98,7 @@ def classify_conversations(db):
         score = _score_conversation(msgs)
         is_political = 1 if score >= 4 else 0
 
-        # Mark messages
-        cursor.execute("UPDATE messages SET is_political = ? WHERE address = ?",
-                        (is_political, addr))
+        updates_messages.append((is_political, addr))
 
         # Find first/last dates
         first_date = msgs[0]["date_utc"]
@@ -105,12 +107,8 @@ def classify_conversations(db):
         # Find contact name (first non-empty)
         contact_name = ""
         for m in msgs:
-            name = cursor.execute(
-                "SELECT contact_name FROM messages WHERE address = ? AND contact_name != '' LIMIT 1",
-                (addr,)
-            ).fetchone()
-            if name:
-                contact_name = name[0]
+            if m["contact_name"]:
+                contact_name = m["contact_name"]
                 break
 
         # Check for STOP reply — first incoming after STOP is confirmation, not a violation
@@ -135,19 +133,27 @@ def classify_conversations(db):
                 if not _is_unsub_confirmation(m["body"]):
                     violation_count += 1
 
-        cursor.execute("""
-            INSERT INTO conversations (address, contact_name, is_political, stop_sent,
-                                       stop_date_utc, first_msg_date_utc, last_msg_date_utc, violation_count)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(address) DO UPDATE SET
-                contact_name = excluded.contact_name,
-                is_political = excluded.is_political,
-                stop_sent = excluded.stop_sent,
-                stop_date_utc = excluded.stop_date_utc,
-                first_msg_date_utc = excluded.first_msg_date_utc,
-                last_msg_date_utc = excluded.last_msg_date_utc,
-                violation_count = excluded.violation_count
-        """, (addr, contact_name, is_political, stop_sent, stop_date,
-              first_date, last_date, violation_count))
+        conversations_data.append((
+            addr, contact_name, is_political, stop_sent, stop_date,
+            first_date, last_date, violation_count
+        ))
+
+    # Bulk update messages
+    cursor.executemany("UPDATE messages SET is_political = ? WHERE address = ?", updates_messages)
+
+    # Bulk insert/update conversations
+    cursor.executemany("""
+        INSERT INTO conversations (address, contact_name, is_political, stop_sent,
+                                   stop_date_utc, first_msg_date_utc, last_msg_date_utc, violation_count)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(address) DO UPDATE SET
+            contact_name = excluded.contact_name,
+            is_political = excluded.is_political,
+            stop_sent = excluded.stop_sent,
+            stop_date_utc = excluded.stop_date_utc,
+            first_msg_date_utc = excluded.first_msg_date_utc,
+            last_msg_date_utc = excluded.last_msg_date_utc,
+            violation_count = excluded.violation_count
+    """, conversations_data)
 
     db.commit()
