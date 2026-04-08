@@ -1,9 +1,3 @@
-@app.route("/api/reclassify", methods=["POST"])
-def api_reclassify():
-    db = get_db()
-    from classifier import classify_conversations
-    classify_conversations(db)
-    return jsonify({"status": "reclassified"})
 import os
 import sqlite3
 import json
@@ -11,6 +5,7 @@ import webbrowser
 import threading
 from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify, g
+from flask_wtf.csrf import CSRFProtect
 
 from importer import import_sms_xml, import_from_adb
 from classifier import classify_conversations, POLITICAL_KEYWORDS
@@ -20,6 +15,8 @@ DB_PATH = os.path.join(APP_DIR, "messages.db")
 
 app = Flask(__name__, template_folder=os.path.join(APP_DIR, "templates"),
             static_folder=os.path.join(APP_DIR, "static"))
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-secret-key")
+csrf = CSRFProtect(app)
 
 
 def get_db():
@@ -44,6 +41,13 @@ def init_db():
 
 
 # ── Routes ──────────────────────────────────────────────────────────────────
+
+@app.route("/api/reclassify", methods=["POST"])
+def api_reclassify():
+    db = get_db()
+    from classifier import classify_conversations
+    classify_conversations(db)
+    return jsonify({"status": "reclassified"})
 
 @app.route("/")
 def index():

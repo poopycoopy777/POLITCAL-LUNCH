@@ -14,6 +14,12 @@ document.addEventListener("DOMContentLoaded", () => {
         statusEl.className = "status " + type;
     }
 
+
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
     xmlForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const file = document.getElementById("xml-file").files[0];
@@ -22,7 +28,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const form = new FormData();
         form.append("file", file);
         try {
-            const res = await fetch("/api/import/xml", { method: "POST", body: form });
+            const res = await fetch("/api/import/xml", {
+                method: "POST",
+                body: form,
+                headers: {
+                    'X-CSRFToken': getCsrfToken()
+                }
+            });
             const data = await res.json();
             if (res.ok) {
                 showStatus(`Imported ${data.imported} messages.`, "success");
@@ -39,7 +51,12 @@ document.addEventListener("DOMContentLoaded", () => {
         adbBtn.disabled = true;
         showStatus("Connecting to phone via ADB...", "loading");
         try {
-            const res = await fetch("/api/import/adb", { method: "POST" });
+            const res = await fetch("/api/import/adb", {
+                method: "POST",
+                headers: {
+                    'X-CSRFToken': getCsrfToken()
+                }
+            });
             const data = await res.json();
             if (res.ok) {
                 showStatus(`Pulled ${data.imported} messages from phone.`, "success");
