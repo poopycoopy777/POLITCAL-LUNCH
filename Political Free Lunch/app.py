@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify, g
 
 from importer import import_sms_xml, import_from_adb
-from classifier import classify_conversations, POLITICAL_KEYWORDS
+from classifier import classify_conversations
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(APP_DIR, "messages.db")
