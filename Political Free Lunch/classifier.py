@@ -80,9 +80,12 @@ def classify_conversations(db):
     # Get all unique addresses
     addresses = cursor.execute("SELECT DISTINCT address FROM messages").fetchall()
 
+    messages_updates = []
+    conversations_updates = []
+
     for (addr,) in addresses:
         msgs = cursor.execute("""
-            SELECT address, body, date_utc, msg_type
+            SELECT address, body, date_utc, msg_type, contact_name
             FROM messages WHERE address = ?
             ORDER BY date_utc ASC
         """, (addr,)).fetchall()
@@ -95,8 +98,7 @@ def classify_conversations(db):
         is_political = 1 if score >= 4 else 0
 
         # Mark messages
-        cursor.execute("UPDATE messages SET is_political = ? WHERE address = ?",
-                        (is_political, addr))
+        messages_updates.append((is_political, addr))
 
         # Find first/last dates
         first_date = msgs[0]["date_utc"]
@@ -105,12 +107,8 @@ def classify_conversations(db):
         # Find contact name (first non-empty)
         contact_name = ""
         for m in msgs:
-            name = cursor.execute(
-                "SELECT contact_name FROM messages WHERE address = ? AND contact_name != '' LIMIT 1",
-                (addr,)
-            ).fetchone()
-            if name:
-                contact_name = name[0]
+            if m.get("contact_name"):
+                contact_name = m["contact_name"]
                 break
 
         # Check for STOP reply — first incoming after STOP is confirmation, not a violation
@@ -135,7 +133,14 @@ def classify_conversations(db):
                 if not _is_unsub_confirmation(m["body"]):
                     violation_count += 1
 
-        cursor.execute("""
+        conversations_updates.append((addr, contact_name, is_political, stop_sent, stop_date,
+              first_date, last_date, violation_count))
+
+    if messages_updates:
+        cursor.executemany("UPDATE messages SET is_political = ? WHERE address = ?", messages_updates)
+
+    if conversations_updates:
+        cursor.executemany("""
             INSERT INTO conversations (address, contact_name, is_political, stop_sent,
                                        stop_date_utc, first_msg_date_utc, last_msg_date_utc, violation_count)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -147,7 +152,6 @@ def classify_conversations(db):
                 first_msg_date_utc = excluded.first_msg_date_utc,
                 last_msg_date_utc = excluded.last_msg_date_utc,
                 violation_count = excluded.violation_count
-        """, (addr, contact_name, is_political, stop_sent, stop_date,
-              first_date, last_date, violation_count))
+        """, conversations_updates)
 
     db.commit()
