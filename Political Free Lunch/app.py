@@ -1,10 +1,5 @@
-@app.route("/api/reclassify", methods=["POST"])
-def api_reclassify():
-    db = get_db()
-    from classifier import classify_conversations
-    classify_conversations(db)
-    return jsonify({"status": "reclassified"})
 import os
+import re
 import sqlite3
 import json
 import webbrowser
@@ -166,6 +161,13 @@ def api_violations():
     return jsonify(results)
 
 
+@app.route("/api/reclassify", methods=["POST"])
+def api_reclassify():
+    db = get_db()
+    from classifier import classify_conversations
+    classify_conversations(db)
+    return jsonify({"status": "reclassified"})
+
 @app.route("/api/stats")
 def api_stats():
     db = get_db()
@@ -205,7 +207,6 @@ def _extract_sender_name(body):
     """Pull org name from 'unsubscribed from texts from X' or 'unsubscribed from X'."""
     if not body:
         return None
-    import re
     # "unsubscribed from texts from NAME and will"
     m = re.search(r'unsubscribed from texts from (.+?)(?:\s+and will|\s+BID|\.|\s*$)', body, re.IGNORECASE)
     if m:
