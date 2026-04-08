@@ -47,6 +47,7 @@ def import_sms_xml(filepath, db):
     count = 0
     cursor = db.cursor()
 
+    rows = []
     for sms in root.iter("sms"):
         address = _normalize_address(sms.get("address", ""))
         body = sms.get("body", "")
@@ -56,11 +57,13 @@ def import_sms_xml(filepath, db):
 
         msg_type = "incoming" if sms_type == "1" else "outgoing"
 
-        cursor.execute("""
-            INSERT INTO messages (address, contact_name, body, date_utc, msg_type, import_batch)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (address, contact_name, body, date_utc, msg_type, batch_id))
+        rows.append((address, contact_name, body, date_utc, msg_type, batch_id))
         count += 1
+
+    cursor.executemany("""
+        INSERT INTO messages (address, contact_name, body, date_utc, msg_type, import_batch)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, rows)
 
     db.commit()
     return count
@@ -112,6 +115,7 @@ def import_from_adb(db):
         elif joined:
             joined[-1] += "\n" + line
 
+    rows = []
     for line in joined:
         address = ""
         body = ""
@@ -138,11 +142,13 @@ def import_from_adb(db):
         date_utc = _epoch_ms_to_utc(date_val)
         msg_type = "incoming" if sms_type == "1" else "outgoing"
 
-        cursor.execute("""
-            INSERT INTO messages (address, contact_name, body, date_utc, msg_type, import_batch)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (address, "", body, date_utc, msg_type, batch_id))
+        rows.append((address, "", body, date_utc, msg_type, batch_id))
         count += 1
+
+    cursor.executemany("""
+        INSERT INTO messages (address, contact_name, body, date_utc, msg_type, import_batch)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, rows)
 
     db.commit()
     return count
