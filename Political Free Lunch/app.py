@@ -1,9 +1,3 @@
-@app.route("/api/reclassify", methods=["POST"])
-def api_reclassify():
-    db = get_db()
-    from classifier import classify_conversations
-    classify_conversations(db)
-    return jsonify({"status": "reclassified"})
 import os
 import sqlite3
 import json
@@ -116,15 +110,24 @@ def api_violations():
 
     print(f"[DEBUG] Found {len(convos)} political conversations.")
 
+    all_msgs = db.execute("""
+        SELECT m.* FROM messages m
+        JOIN conversations c ON m.address = c.address
+        WHERE c.is_political = 1
+        ORDER BY m.date_utc ASC
+    """).fetchall()
+
+    msgs_by_addr = {}
+    for m in all_msgs:
+        addr = m["address"]
+        if addr not in msgs_by_addr:
+            msgs_by_addr[addr] = []
+        msgs_by_addr[addr].append(dict(m))
+
     results = []
     for c in convos:
         addr = c["address"]
-        msgs = db.execute("""
-            SELECT * FROM messages
-            WHERE address = ?
-            ORDER BY date_utc ASC
-        """, (addr,)).fetchall()
-        msgs = [dict(m) for m in msgs]
+        msgs = msgs_by_addr.get(addr, [])
         print(f"[DEBUG] Conversation {addr}: {len(msgs)} messages.")
 
         first_incoming = None
@@ -230,3 +233,10 @@ if __name__ == "__main__":
     threading.Timer(1.0, lambda: webbrowser.open("http://localhost:5000")).start()
     from waitress import serve
     serve(app, host="0.0.0.0", port=5000)
+
+@app.route("/api/reclassify", methods=["POST"])
+def api_reclassify():
+    db = get_db()
+    from classifier import classify_conversations
+    classify_conversations(db)
+    return jsonify({"status": "reclassified"})
