@@ -5,6 +5,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import uuid
+import re
 
 ADB_PATH = r"C:\Users\earla\AppData\Local\Android\Sdk\platform-tools\adb.exe"
 if not os.path.exists(ADB_PATH):
@@ -96,8 +97,6 @@ def import_from_adb(db):
             return -1
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return -1
-
-    import re
 
     batch_id = str(uuid.uuid4())[:8]
     count = 0
