@@ -5,6 +5,7 @@ def api_reclassify():
     classify_conversations(db)
     return jsonify({"status": "reclassified"})
 import os
+import re
 import sqlite3
 import json
 import webbrowser
@@ -201,21 +202,27 @@ def _is_unsub_confirmation(body):
     return any(phrase in lower for phrase in unsub_phrases)
 
 
+_RE_UNSUB_TEXTS_FROM = re.compile(r'unsubscribed from texts from (.+?)(?:\s+and will|\s+BID|\.|\s*$)', re.IGNORECASE)
+_RE_UNSUB_FROM = re.compile(r'unsubscribed from (.+?)(?:\s+BID|\s+and will|\.|\s*$)', re.IGNORECASE)
+_RE_PAID_FOR_BY = re.compile(r'paid for by (.+?)(?:\.|,|\s*$)', re.IGNORECASE)
+
 def _extract_sender_name(body):
     """Pull org name from 'unsubscribed from texts from X' or 'unsubscribed from X'."""
     if not body:
         return None
-    import re
+
     # "unsubscribed from texts from NAME and will"
-    m = re.search(r'unsubscribed from texts from (.+?)(?:\s+and will|\s+BID|\.|\s*$)', body, re.IGNORECASE)
+    m = _RE_UNSUB_TEXTS_FROM.search(body)
     if m:
         return m.group(1).strip()
+
     # "unsubscribed from NAME BID"
-    m = re.search(r'unsubscribed from (.+?)(?:\s+BID|\s+and will|\.|\s*$)', body, re.IGNORECASE)
+    m = _RE_UNSUB_FROM.search(body)
     if m:
         return m.group(1).strip()
+
     # "paid for by NAME"
-    m = re.search(r'paid for by (.+?)(?:\.|,|\s*$)', body, re.IGNORECASE)
+    m = _RE_PAID_FOR_BY.search(body)
     if m:
         return m.group(1).strip()
     return None
